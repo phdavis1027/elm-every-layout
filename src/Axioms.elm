@@ -1,4 +1,4 @@
-module Axioms exposing (apply, registerHarmonics, registerMeasure)
+module Axioms exposing (Blank(..), Harmonics(..), Measure(..), apply, defaultMeasureExceptionSelectors, registerHarmonics, registerMeasure)
 
 import Css
 import Css.Global
@@ -17,8 +17,8 @@ type Harmonics msg
     = Harmonics (Blank msg) (List Css.Global.Snippet)
 
 
-type Measures msg
-    = Measures (Harmonics msg) (List Css.Global.Snippet)
+type Measure msg
+    = Measure (Harmonics msg) (List Css.Global.Snippet)
 
 
 
@@ -46,13 +46,24 @@ registerHarmonics base ((Blank _ inSnippets) as blank) =
 
         snippet =
             Css.Global.selector
-                "*"
+                "::root"
                 varProps
     in
     Harmonics blank (snippet :: inSnippets)
 
 
-registerMeasure : Int -> List Selector -> Harmonics msg -> Measures msg
+defaultMeasureExecptionSelectors : List Selector
+
+
+defaultMeasureExceptionSelectors =
+    [ Css.Global.selector "div"
+    , Css.Global.selector "html"
+    , Css.Global.selector "body"
+    , Css.Global.selector "main"
+    ]
+
+
+registerMeasure : Int -> List Selector -> Harmonics msg -> Measure msg
 registerMeasure base exceptions ((Harmonics _ inSnippets) as measures) =
     let
         varProp =
@@ -76,15 +87,15 @@ registerMeasure base exceptions ((Harmonics _ inSnippets) as measures) =
         snippets =
             [ measureAxiom, maxInlineSizeAxiom, maxInlineSizeExceptions ]
     in
-    Measures measures (snippets ++ inSnippets)
+    Measure measures (snippets ++ inSnippets)
 
 
-apply : Measures msg -> Styled.Html msg
-apply (Measures _ snippets) =
+apply : Measure msg -> Styled.Html msg
+apply (Measure _ snippets) =
     let
         foo =
             Blank {} []
                 |> registerHarmonics 1.5
-                |> registerMeasure 60 [ Css.Global.selector "div" ]
+                |> registerMeasure 60 defaultMeasureExceptionSelectors
     in
     Css.Global.global snippets
